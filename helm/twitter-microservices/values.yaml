@@ -169,6 +169,25 @@ kafka:
       replicationFactor: 3
       cleanupPolicy: delete
       retentionMs: 604800000  # 7 days
+  schemaRegistry:
+    enabled: true
+    replicas: 2
+    image:
+      repository: confluentinc/cp-schema-registry
+      tag: 7.4.0
+    resources:
+      requests:
+        memory: "512Mi"
+        cpu: "250m"
+      limits:
+        memory: "1Gi"
+        cpu: "500m"
+    kafkastoreTopic: "_schemas"
+    compatibilityLevel: "BACKWARD"
+    debug: false
+    kafkastoreInitTimeoutMs: 60000
+    kafkastoreTimeoutMs: 500
+    heapOpts: "-Xmx512M -Xms512M"
 
 databases:
   postgres:

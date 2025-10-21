@@ -6,14 +6,14 @@
   - Create base Kubernetes namespace and common configurations
   - _Requirements: 2.1, 8.1_
 
-- [-] 2. Implement Kafka infrastructure and event schemas
+- [x] 2. Implement Kafka infrastructure and event schemas
   - [x] 2.1 Create Kafka cluster configuration and deployment manifests
     - Write Kubernetes manifests for Kafka cluster deployment
     - Configure Kafka topics for tweet events, timeline updates, and notifications
     - Create Helm chart for Kafka deployment with proper persistence and scaling
     - _Requirements: 3.1, 3.2, 2.1_
 
-  - [-] 2.2 Define event schemas and serialization
+  - [x] 2.2 Define event schemas and serialization
     - Create Avro schemas for all event types (TweetCreated, TimelineUpdate, etc.)
     - Implement schema registry configuration
     - Write sample event producers and consumers for testing

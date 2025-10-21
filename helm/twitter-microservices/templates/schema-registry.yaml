@@ -1,0 +1,143 @@
+{{- if and .Values.kafka.enabled .Values.kafka.schemaRegistry.enabled }}
+# Schema Registry Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: schema-registry-service
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: schema-registry
+    chart: {{ include "twitter-microservices.chart" . }}
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+spec:
+  ports:
+  - port: 8081
+    name: http
+  selector:
+    app: schema-registry
+---
+# Schema Registry ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: schema-registry-config
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: schema-registry
+    chart: {{ include "twitter-microservices.chart" . }}
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+data:
+  schema-registry.properties: |
+    # Kafka connection
+    kafkastore.bootstrap.servers={{ include "twitter-microservices.kafka.bootstrapServers" . }}
+    kafkastore.topic={{ .Values.kafka.schemaRegistry.kafkastoreTopic }}
+    kafkastore.topic.replication.factor={{ .Values.kafka.config.defaultReplicationFactor }}
+    
+    # Schema Registry settings
+    listeners=http://0.0.0.0:8081
+    host.name=schema-registry-service
+    debug={{ .Values.kafka.schemaRegistry.debug }}
+    
+    # Schema compatibility
+    schema.compatibility.level={{ .Values.kafka.schemaRegistry.compatibilityLevel }}
+    
+    # Security
+    kafkastore.security.protocol=PLAINTEXT
+    
+    # Performance tuning
+    kafkastore.init.timeout.ms={{ .Values.kafka.schemaRegistry.kafkastoreInitTimeoutMs }}
+    kafkastore.timeout.ms={{ .Values.kafka.schemaRegistry.kafkastoreTimeoutMs }}
+    
+    # Response settings
+    response.mediatype.default=application/vnd.schemaregistry.v1+json
+    response.mediatype.preferred=application/vnd.schemaregistry.v1+json,application/vnd.schemaregistry+json,application/json
+    
+  log4j.properties: |
+    log4j.rootLogger=INFO, stdout
+    
+    log4j.appender.stdout=org.apache.log4j.ConsoleAppender
+    log4j.appender.stdout.layout=org.apache.log4j.PatternLayout
+    log4j.appender.stdout.layout.ConversionPattern=[%d] %p %m (%c)%n
+    
+    log4j.logger.kafka=WARN
+    log4j.logger.org.apache.kafka=WARN
+    log4j.logger.org.I0Itec.zkclient=WARN
+    log4j.logger.org.reflections=ERROR
+---
+# Schema Registry Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: schema-registry
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: schema-registry
+    chart: {{ include "twitter-microservices.chart" . }}
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+spec:
+  replicas: {{ .Values.kafka.schemaRegistry.replicas }}
+  selector:
+    matchLabels:
+      app: schema-registry
+  template:
+    metadata:
+      labels:
+        app: schema-registry
+    spec:
+      containers:
+      - name: schema-registry
+        image: {{ .Values.kafka.schemaRegistry.image.repository }}:{{ .Values.kafka.schemaRegistry.image.tag }}
+        imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+        ports:
+        - containerPort: 8081
+          name: http
+        env:
+        - name: SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS
+          value: {{ include "twitter-microservices.kafka.bootstrapServers" . | quote }}
+        - name: SCHEMA_REGISTRY_HOST_NAME
+          value: "schema-registry-service"
+        - name: SCHEMA_REGISTRY_LISTENERS
+          value: "http://0.0.0.0:8081"
+        - name: SCHEMA_REGISTRY_KAFKASTORE_TOPIC
+          value: {{ .Values.kafka.schemaRegistry.kafkastoreTopic | quote }}
+        - name: SCHEMA_REGISTRY_KAFKASTORE_TOPIC_REPLICATION_FACTOR
+          value: {{ .Values.kafka.config.defaultReplicationFactor | quote }}
+        - name: SCHEMA_REGISTRY_SCHEMA_COMPATIBILITY_LEVEL
+          value: {{ .Values.kafka.schemaRegistry.compatibilityLevel | quote }}
+        - name: SCHEMA_REGISTRY_KAFKASTORE_INIT_TIMEOUT_MS
+          value: {{ .Values.kafka.schemaRegistry.kafkastoreInitTimeoutMs | quote }}
+        - name: SCHEMA_REGISTRY_KAFKASTORE_TIMEOUT_MS
+          value: {{ .Values.kafka.schemaRegistry.kafkastoreTimeoutMs | quote }}
+        - name: SCHEMA_REGISTRY_DEBUG
+          value: {{ .Values.kafka.schemaRegistry.debug | quote }}
+        - name: SCHEMA_REGISTRY_HEAP_OPTS
+          value: {{ .Values.kafka.schemaRegistry.heapOpts | quote }}
+        volumeMounts:
+        - name: schema-registry-config
+          mountPath: /etc/schema-registry/schema-registry.properties
+          subPath: schema-registry.properties
+        - name: schema-registry-config
+          mountPath: /etc/schema-registry/log4j.properties
+          subPath: log4j.properties
+        resources:
+          {{- toYaml .Values.kafka.schemaRegistry.resources | nindent 10 }}
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 8081
+          initialDelaySeconds: 60
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 8081
+          initialDelaySeconds: 30
+          periodSeconds: 5
+      volumes:
+      - name: schema-registry-config
+        configMap:
+          name: schema-registry-config
+{{- end }}
