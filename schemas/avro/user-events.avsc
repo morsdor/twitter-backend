@@ -1,0 +1,156 @@
+{
+  "type": "record",
+  "name": "UserEvent",
+  "namespace": "com.twitter.events",
+  "doc": "Event published when user profile changes occur",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string",
+      "doc": "Unique identifier for this event"
+    },
+    {
+      "name": "eventType",
+      "type": {
+        "type": "enum",
+        "name": "UserEventType",
+        "symbols": ["USER_CREATED", "USER_UPDATED", "USER_DELETED", "USER_SUSPENDED", "USER_REACTIVATED", "PROFILE_UPDATED"]
+      },
+      "doc": "Type of user event"
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "logicalType": "timestamp-millis",
+      "doc": "Event timestamp in milliseconds since epoch"
+    },
+    {
+      "name": "version",
+      "type": "string",
+      "default": "1.0",
+      "doc": "Schema version"
+    },
+    {
+      "name": "data",
+      "type": {
+        "type": "record",
+        "name": "UserEventData",
+        "fields": [
+          {
+            "name": "userId",
+            "type": "string",
+            "doc": "ID of the user"
+          },
+          {
+            "name": "username",
+            "type": "string",
+            "doc": "Username of the user"
+          },
+          {
+            "name": "email",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "Email address of the user (may be null for privacy)"
+          },
+          {
+            "name": "displayName",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "Display name of the user"
+          },
+          {
+            "name": "bio",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "User biography"
+          },
+          {
+            "name": "profileImageUrl",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "URL of the user's profile image"
+          },
+          {
+            "name": "bannerImageUrl",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "URL of the user's banner image"
+          },
+          {
+            "name": "location",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "User's location"
+          },
+          {
+            "name": "website",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "User's website URL"
+          },
+          {
+            "name": "isPrivate",
+            "type": "boolean",
+            "default": false,
+            "doc": "Whether the user's account is private"
+          },
+          {
+            "name": "isVerified",
+            "type": "boolean",
+            "default": false,
+            "doc": "Whether the user is verified"
+          },
+          {
+            "name": "followerCount",
+            "type": "long",
+            "default": 0,
+            "doc": "Number of followers"
+          },
+          {
+            "name": "followingCount",
+            "type": "long",
+            "default": 0,
+            "doc": "Number of users being followed"
+          },
+          {
+            "name": "tweetCount",
+            "type": "long",
+            "default": 0,
+            "doc": "Number of tweets posted"
+          },
+          {
+            "name": "createdAt",
+            "type": "long",
+            "logicalType": "timestamp-millis",
+            "doc": "User account creation timestamp"
+          },
+          {
+            "name": "updatedAt",
+            "type": "long",
+            "logicalType": "timestamp-millis",
+            "doc": "Last profile update timestamp"
+          },
+          {
+            "name": "changedFields",
+            "type": {
+              "type": "array",
+              "items": "string"
+            },
+            "default": [],
+            "doc": "List of fields that were changed in this event"
+          },
+          {
+            "name": "metadata",
+            "type": {
+              "type": "map",
+              "values": "string"
+            },
+            "default": {},
+            "doc": "Additional metadata for the user event"
+          }
+        ]
+      },
+      "doc": "User event data payload"
+    }
+  ]
+}

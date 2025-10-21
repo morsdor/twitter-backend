@@ -1,0 +1,120 @@
+{
+  "type": "record",
+  "name": "TweetCreated",
+  "namespace": "com.twitter.events",
+  "doc": "Event published when a new tweet is created",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string",
+      "doc": "Unique identifier for this event"
+    },
+    {
+      "name": "eventType",
+      "type": "string",
+      "default": "TweetCreated",
+      "doc": "Type of the event"
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "logicalType": "timestamp-millis",
+      "doc": "Event timestamp in milliseconds since epoch"
+    },
+    {
+      "name": "version",
+      "type": "string",
+      "default": "1.0",
+      "doc": "Schema version"
+    },
+    {
+      "name": "data",
+      "type": {
+        "type": "record",
+        "name": "TweetData",
+        "fields": [
+          {
+            "name": "tweetId",
+            "type": "string",
+            "doc": "Unique identifier for the tweet"
+          },
+          {
+            "name": "userId",
+            "type": "string",
+            "doc": "ID of the user who created the tweet"
+          },
+          {
+            "name": "username",
+            "type": "string",
+            "doc": "Username of the tweet author"
+          },
+          {
+            "name": "content",
+            "type": "string",
+            "doc": "Tweet content text"
+          },
+          {
+            "name": "mediaUrls",
+            "type": {
+              "type": "array",
+              "items": "string"
+            },
+            "default": [],
+            "doc": "Array of media URLs attached to the tweet"
+          },
+          {
+            "name": "hashtags",
+            "type": {
+              "type": "array",
+              "items": "string"
+            },
+            "default": [],
+            "doc": "Array of hashtags in the tweet"
+          },
+          {
+            "name": "mentions",
+            "type": {
+              "type": "array",
+              "items": "string"
+            },
+            "default": [],
+            "doc": "Array of user mentions in the tweet"
+          },
+          {
+            "name": "replyToTweetId",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "ID of the tweet this is replying to, if any"
+          },
+          {
+            "name": "retweetOfTweetId",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "ID of the original tweet if this is a retweet"
+          },
+          {
+            "name": "location",
+            "type": ["null", {
+              "type": "record",
+              "name": "Location",
+              "fields": [
+                {"name": "latitude", "type": "double"},
+                {"name": "longitude", "type": "double"},
+                {"name": "name", "type": ["null", "string"], "default": null}
+              ]
+            }],
+            "default": null,
+            "doc": "Geographic location where tweet was created"
+          },
+          {
+            "name": "createdAt",
+            "type": "long",
+            "logicalType": "timestamp-millis",
+            "doc": "Tweet creation timestamp"
+          }
+        ]
+      },
+      "doc": "Tweet data payload"
+    }
+  ]
+}

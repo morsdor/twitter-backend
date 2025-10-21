@@ -1,0 +1,14 @@
+# Kafka client library
+kafka-python==2.0.2
+
+# Avro serialization library
+avro-python3==1.11.3
+
+# Additional utilities
+requests==2.31.0
+python-dateutil==2.8.2
+
+# Development and testing
+pytest==7.4.3
+pytest-asyncio==0.21.1
+mock==5.1.0

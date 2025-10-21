@@ -1,3 +1,128 @@
+# Zookeeper Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: zookeeper-service
+  namespace: twitter-microservices
+  labels:
+    app: zookeeper
+spec:
+  ports:
+  - port: 2181
+    name: client
+  - port: 2888
+    name: server
+  - port: 3888
+    name: leader-election
+  clusterIP: None
+  selector:
+    app: zookeeper
+---
+# Zookeeper StatefulSet
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: zookeeper
+  namespace: twitter-microservices
+spec:
+  serviceName: zookeeper-service
+  replicas: 3
+  selector:
+    matchLabels:
+      app: zookeeper
+  template:
+    metadata:
+      labels:
+        app: zookeeper
+    spec:
+      containers:
+      - name: zookeeper
+        image: confluentinc/cp-zookeeper:7.4.0
+        ports:
+        - containerPort: 2181
+          name: client
+        - containerPort: 2888
+          name: server
+        - containerPort: 3888
+          name: leader-election
+        env:
+        - name: ZOOKEEPER_CLIENT_PORT
+          value: "2181"
+        - name: ZOOKEEPER_TICK_TIME
+          value: "2000"
+        - name: ZOOKEEPER_INIT_LIMIT
+          value: "5"
+        - name: ZOOKEEPER_SYNC_LIMIT
+          value: "2"
+        - name: ZOOKEEPER_SERVERS
+          value: "zookeeper-0.zookeeper-service:2888:3888;zookeeper-1.zookeeper-service:2888:3888;zookeeper-2.zookeeper-service:2888:3888"
+        - name: ZOOKEEPER_SERVER_ID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        volumeMounts:
+        - name: zookeeper-storage
+          mountPath: /var/lib/zookeeper/data
+        - name: zookeeper-logs
+          mountPath: /var/lib/zookeeper/log
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "200m"
+        livenessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - "echo ruok | nc localhost 2181 | grep imok"
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - "echo ruok | nc localhost 2181 | grep imok"
+          initialDelaySeconds: 5
+          periodSeconds: 10
+  volumeClaimTemplates:
+  - metadata:
+      name: zookeeper-storage
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: 5Gi
+  - metadata:
+      name: zookeeper-logs
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: 2Gi
+---
+# Kafka Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-service
+  namespace: twitter-microservices
+  labels:
+    app: kafka
+spec:
+  ports:
+  - port: 9092
+    name: plaintext
+  - port: 9093
+    name: ssl
+  clusterIP: None
+  selector:
+    app: kafka
+---
+# Kafka ConfigMap
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -5,27 +130,67 @@ metadata:
   namespace: twitter-microservices
 data:
   server.properties: |
-    broker.id=1
-    listeners=PLAINTEXT://0.0.0.0:9092
-    advertised.listeners=PLAINTEXT://kafka-service:9092
-    num.network.threads=3
-    num.io.threads=8
+    # Broker settings
+    num.network.threads=8
+    num.io.threads=16
     socket.send.buffer.bytes=102400
     socket.receive.buffer.bytes=102400
     socket.request.max.bytes=104857600
+    
+    # Log settings
     log.dirs=/kafka-logs
-    num.partitions=3
-    num.recovery.threads.per.data.dir=1
-    offsets.topic.replication.factor=1
-    transaction.state.log.replication.factor=1
-    transaction.state.log.min.isr=1
+    num.partitions=6
+    default.replication.factor=3
+    min.insync.replicas=2
+    num.recovery.threads.per.data.dir=2
+    
+    # Topic settings
+    offsets.topic.replication.factor=3
+    transaction.state.log.replication.factor=3
+    transaction.state.log.min.isr=2
+    
+    # Log retention
     log.retention.hours=168
+    log.retention.bytes=1073741824
     log.segment.bytes=1073741824
     log.retention.check.interval.ms=300000
-    zookeeper.connect=zookeeper-service:2181
+    log.cleanup.policy=delete
+    
+    # Compression
+    compression.type=snappy
+    
+    # Performance tuning
+    replica.fetch.max.bytes=1048576
+    message.max.bytes=1000000
+    replica.fetch.wait.max.ms=500
+    fetch.purgatory.purge.interval.requests=1000
+    producer.purgatory.purge.interval.requests=1000
+    
+    # Zookeeper
     zookeeper.connection.timeout.ms=18000
-    group.initial.rebalance.delay.ms=0
+    zookeeper.session.timeout.ms=18000
+    
+    # Consumer groups
+    group.initial.rebalance.delay.ms=3000
+    group.max.session.timeout.ms=1800000
+    
+    # Security (placeholder for future SSL/SASL configuration)
+    security.inter.broker.protocol=PLAINTEXT
+    
+  log4j.properties: |
+    log4j.rootLogger=INFO, stdout, kafkaAppender
+    
+    log4j.appender.stdout=org.apache.log4j.ConsoleAppender
+    log4j.appender.stdout.layout=org.apache.log4j.PatternLayout
+    log4j.appender.stdout.layout.ConversionPattern=[%d] %p %m (%c)%n
+    
+    log4j.appender.kafkaAppender=org.apache.log4j.DailyRollingFileAppender
+    log4j.appender.kafkaAppender.DatePattern='.'yyyy-MM-dd-HH
+    log4j.appender.kafkaAppender.File=/kafka-logs/server.log
+    log4j.appender.kafkaAppender.layout=org.apache.log4j.PatternLayout
+    log4j.appender.kafkaAppender.layout.ConversionPattern=[%d] %p %m (%c)%n
 ---
+# Kafka StatefulSet
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -33,7 +198,7 @@ metadata:
   namespace: twitter-microservices
 spec:
   serviceName: kafka-service
-  replicas: 1
+  replicas: 3
   selector:
     matchLabels:
       app: kafka
@@ -47,25 +212,84 @@ spec:
         image: confluentinc/cp-kafka:7.4.0
         ports:
         - containerPort: 9092
+          name: plaintext
+        - containerPort: 9093
+          name: ssl
         env:
         - name: KAFKA_BROKER_ID
-          value: "1"
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
         - name: KAFKA_ZOOKEEPER_CONNECT
-          value: "zookeeper-service:2181"
+          value: "zookeeper-0.zookeeper-service:2181,zookeeper-1.zookeeper-service:2181,zookeeper-2.zookeeper-service:2181"
+        - name: KAFKA_LISTENERS
+          value: "PLAINTEXT://0.0.0.0:9092"
         - name: KAFKA_ADVERTISED_LISTENERS
-          value: "PLAINTEXT://kafka-service:9092"
+          value: "PLAINTEXT://$(POD_NAME).kafka-service:9092"
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
         - name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
-          value: "1"
+          value: "3"
+        - name: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR
+          value: "3"
+        - name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR
+          value: "2"
+        - name: KAFKA_DEFAULT_REPLICATION_FACTOR
+          value: "3"
+        - name: KAFKA_MIN_INSYNC_REPLICAS
+          value: "2"
+        - name: KAFKA_NUM_PARTITIONS
+          value: "6"
+        - name: KAFKA_COMPRESSION_TYPE
+          value: "snappy"
+        - name: KAFKA_LOG_CLEANUP_POLICY
+          value: "delete"
+        - name: KAFKA_LOG_RETENTION_HOURS
+          value: "168"
+        - name: KAFKA_LOG_SEGMENT_BYTES
+          value: "1073741824"
+        - name: KAFKA_LOG_RETENTION_BYTES
+          value: "1073741824"
+        - name: KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS
+          value: "3000"
+        - name: KAFKA_AUTO_CREATE_TOPICS_ENABLE
+          value: "false"
+        - name: KAFKA_JVM_PERFORMANCE_OPTS
+          value: "-server -XX:+UseG1GC -XX:MaxGCPauseMillis=20 -XX:InitiatingHeapOccupancyPercent=35 -XX:+ExplicitGCInvokesConcurrent -Djava.awt.headless=true"
+        - name: KAFKA_HEAP_OPTS
+          value: "-Xmx1G -Xms1G"
         volumeMounts:
         - name: kafka-storage
           mountPath: /kafka-logs
+        - name: kafka-config
+          mountPath: /etc/kafka/server.properties
+          subPath: server.properties
+        - name: kafka-config
+          mountPath: /etc/kafka/log4j.properties
+          subPath: log4j.properties
         resources:
           requests:
-            memory: "512Mi"
-            cpu: "250m"
-          limits:
             memory: "1Gi"
             cpu: "500m"
+          limits:
+            memory: "2Gi"
+            cpu: "1000m"
+        livenessProbe:
+          tcpSocket:
+            port: 9092
+          initialDelaySeconds: 60
+          periodSeconds: 10
+        readinessProbe:
+          tcpSocket:
+            port: 9092
+          initialDelaySeconds: 20
+          periodSeconds: 10
+      volumes:
+      - name: kafka-config
+        configMap:
+          name: kafka-config
   volumeClaimTemplates:
   - metadata:
       name: kafka-storage
@@ -73,4 +297,92 @@ spec:
       accessModes: ["ReadWriteOnce"]
       resources:
         requests:
-          storage: 10Gi
+          storage: 20Gi
+---
+# Kafka Topic Creation Job
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kafka-topics-setup
+  namespace: twitter-microservices
+spec:
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: kafka-topics
+        image: confluentinc/cp-kafka:7.4.0
+        command:
+        - /bin/bash
+        - -c
+        - |
+          # Wait for Kafka to be ready
+          echo "Waiting for Kafka cluster to be ready..."
+          until kafka-topics --bootstrap-server kafka-0.kafka-service:9092 --list; do
+            echo "Kafka not ready, waiting..."
+            sleep 10
+          done
+          
+          echo "Creating Kafka topics..."
+          
+          # Tweet events topic
+          kafka-topics --bootstrap-server kafka-0.kafka-service:9092 \
+            --create --if-not-exists \
+            --topic tweet-events \
+            --partitions 12 \
+            --replication-factor 3 \
+            --config cleanup.policy=delete \
+            --config retention.ms=604800000 \
+            --config compression.type=snappy
+          
+          # Timeline update events topic
+          kafka-topics --bootstrap-server kafka-0.kafka-service:9092 \
+            --create --if-not-exists \
+            --topic timeline-updates \
+            --partitions 12 \
+            --replication-factor 3 \
+            --config cleanup.policy=delete \
+            --config retention.ms=259200000 \
+            --config compression.type=snappy
+          
+          # Notification events topic
+          kafka-topics --bootstrap-server kafka-0.kafka-service:9092 \
+            --create --if-not-exists \
+            --topic notification-events \
+            --partitions 6 \
+            --replication-factor 3 \
+            --config cleanup.policy=delete \
+            --config retention.ms=259200000 \
+            --config compression.type=snappy
+          
+          # Follow events topic
+          kafka-topics --bootstrap-server kafka-0.kafka-service:9092 \
+            --create --if-not-exists \
+            --topic follow-events \
+            --partitions 6 \
+            --replication-factor 3 \
+            --config cleanup.policy=delete \
+            --config retention.ms=604800000 \
+            --config compression.type=snappy
+          
+          # User events topic
+          kafka-topics --bootstrap-server kafka-0.kafka-service:9092 \
+            --create --if-not-exists \
+            --topic user-events \
+            --partitions 6 \
+            --replication-factor 3 \
+            --config cleanup.policy=delete \
+            --config retention.ms=604800000 \
+            --config compression.type=snappy
+          
+          # Dead letter queue topic
+          kafka-topics --bootstrap-server kafka-0.kafka-service:9092 \
+            --create --if-not-exists \
+            --topic dead-letter-queue \
+            --partitions 3 \
+            --replication-factor 3 \
+            --config cleanup.policy=delete \
+            --config retention.ms=604800000
+          
+          echo "All topics created successfully!"
+          kafka-topics --bootstrap-server kafka-0.kafka-service:9092 --list

@@ -1,0 +1,110 @@
+{
+  "type": "record",
+  "name": "FollowEvent",
+  "namespace": "com.twitter.events",
+  "doc": "Event published when a follow/unfollow action occurs",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string",
+      "doc": "Unique identifier for this event"
+    },
+    {
+      "name": "eventType",
+      "type": {
+        "type": "enum",
+        "name": "FollowEventType",
+        "symbols": ["FOLLOW", "UNFOLLOW", "FOLLOW_REQUEST", "FOLLOW_REQUEST_ACCEPTED", "FOLLOW_REQUEST_REJECTED"]
+      },
+      "doc": "Type of follow event"
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "logicalType": "timestamp-millis",
+      "doc": "Event timestamp in milliseconds since epoch"
+    },
+    {
+      "name": "version",
+      "type": "string",
+      "default": "1.0",
+      "doc": "Schema version"
+    },
+    {
+      "name": "data",
+      "type": {
+        "type": "record",
+        "name": "FollowEventData",
+        "fields": [
+          {
+            "name": "followerId",
+            "type": "string",
+            "doc": "ID of the user who is following"
+          },
+          {
+            "name": "followerUsername",
+            "type": "string",
+            "doc": "Username of the follower"
+          },
+          {
+            "name": "followingId",
+            "type": "string",
+            "doc": "ID of the user being followed"
+          },
+          {
+            "name": "followingUsername",
+            "type": "string",
+            "doc": "Username of the user being followed"
+          },
+          {
+            "name": "previousFollowStatus",
+            "type": ["null", {
+              "type": "enum",
+              "name": "FollowStatus",
+              "symbols": ["NOT_FOLLOWING", "FOLLOWING", "PENDING", "BLOCKED"]
+            }],
+            "default": null,
+            "doc": "Previous follow status before this event"
+          },
+          {
+            "name": "newFollowStatus",
+            "type": {
+              "type": "enum",
+              "name": "FollowStatus",
+              "symbols": ["NOT_FOLLOWING", "FOLLOWING", "PENDING", "BLOCKED"]
+            },
+            "doc": "New follow status after this event"
+          },
+          {
+            "name": "isPrivateAccount",
+            "type": "boolean",
+            "default": false,
+            "doc": "Whether the followed account is private"
+          },
+          {
+            "name": "followerCount",
+            "type": ["null", "long"],
+            "default": null,
+            "doc": "Updated follower count for the followed user"
+          },
+          {
+            "name": "followingCount",
+            "type": ["null", "long"],
+            "default": null,
+            "doc": "Updated following count for the follower user"
+          },
+          {
+            "name": "metadata",
+            "type": {
+              "type": "map",
+              "values": "string"
+            },
+            "default": {},
+            "doc": "Additional metadata for the follow event"
+          }
+        ]
+      },
+      "doc": "Follow event data payload"
+    }
+  ]
+}

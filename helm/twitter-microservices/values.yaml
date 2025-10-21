@@ -94,16 +94,81 @@ services:
 # Infrastructure configurations
 kafka:
   enabled: true
-  replicas: 1
+  replicas: 3
+  image:
+    repository: confluentinc/cp-kafka
+    tag: 7.4.0
   persistence:
-    size: 10Gi
+    size: 20Gi
   resources:
     requests:
-      memory: "512Mi"
-      cpu: "250m"
-    limits:
       memory: "1Gi"
       cpu: "500m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
+  config:
+    numNetworkThreads: 8
+    numIoThreads: 16
+    defaultPartitions: 6
+    defaultReplicationFactor: 3
+    minInsyncReplicas: 2
+    logRetentionHours: 168
+    logRetentionBytes: 1073741824
+    logSegmentBytes: 1073741824
+    compressionType: snappy
+    heapOpts: "-Xmx1G -Xms1G"
+  zookeeper:
+    replicas: 3
+    image:
+      repository: confluentinc/cp-zookeeper
+      tag: 7.4.0
+    persistence:
+      size: 5Gi
+      logSize: 2Gi
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "100m"
+      limits:
+        memory: "512Mi"
+        cpu: "200m"
+  topics:
+    - name: tweet-events
+      partitions: 12
+      replicationFactor: 3
+      cleanupPolicy: delete
+      retentionMs: 604800000  # 7 days
+      compressionType: snappy
+    - name: timeline-updates
+      partitions: 12
+      replicationFactor: 3
+      cleanupPolicy: delete
+      retentionMs: 259200000  # 3 days
+      compressionType: snappy
+    - name: notification-events
+      partitions: 6
+      replicationFactor: 3
+      cleanupPolicy: delete
+      retentionMs: 259200000  # 3 days
+      compressionType: snappy
+    - name: follow-events
+      partitions: 6
+      replicationFactor: 3
+      cleanupPolicy: delete
+      retentionMs: 604800000  # 7 days
+      compressionType: snappy
+    - name: user-events
+      partitions: 6
+      replicationFactor: 3
+      cleanupPolicy: delete
+      retentionMs: 604800000  # 7 days
+      compressionType: snappy
+    - name: dead-letter-queue
+      partitions: 3
+      replicationFactor: 3
+      cleanupPolicy: delete
+      retentionMs: 604800000  # 7 days
 
 databases:
   postgres:

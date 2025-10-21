@@ -1,0 +1,62 @@
+{{- if .Values.kafka.enabled }}
+# Kafka Topic Creation Job
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kafka-topics-setup
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: kafka-topics
+    chart: {{ include "twitter-microservices.chart" . }}
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-weight": "1"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: kafka-topics
+        image: {{ .Values.kafka.image.repository }}:{{ .Values.kafka.image.tag }}
+        imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+        command:
+        - /bin/bash
+        - -c
+        - |
+          # Wait for Kafka to be ready
+          echo "Waiting for Kafka cluster to be ready..."
+          until kafka-topics --bootstrap-server kafka-0.kafka-service:9092 --list; do
+            echo "Kafka not ready, waiting..."
+            sleep 10
+          done
+          
+          echo "Creating Kafka topics..."
+          
+          {{- range .Values.kafka.topics }}
+          # {{ .name }} topic
+          kafka-topics --bootstrap-server kafka-0.kafka-service:9092 \
+            --create --if-not-exists \
+            --topic {{ .name }} \
+            --partitions {{ .partitions }} \
+            --replication-factor {{ .replicationFactor }} \
+            --config cleanup.policy={{ .cleanupPolicy }} \
+            --config retention.ms={{ .retentionMs }} \
+            {{- if .compressionType }}
+            --config compression.type={{ .compressionType }}
+            {{- end }}
+          
+          {{- end }}
+          
+          echo "All topics created successfully!"
+          kafka-topics --bootstrap-server kafka-0.kafka-service:9092 --list
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+{{- end }}

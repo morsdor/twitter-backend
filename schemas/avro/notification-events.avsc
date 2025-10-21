@@ -1,0 +1,120 @@
+{
+  "type": "record",
+  "name": "NotificationEvent",
+  "namespace": "com.twitter.events",
+  "doc": "Event published when a notification needs to be sent to a user",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string",
+      "doc": "Unique identifier for this event"
+    },
+    {
+      "name": "eventType",
+      "type": {
+        "type": "enum",
+        "name": "NotificationType",
+        "symbols": ["TWEET_MENTION", "TWEET_REPLY", "TWEET_LIKE", "TWEET_RETWEET", "NEW_FOLLOWER", "FOLLOW_REQUEST"]
+      },
+      "doc": "Type of notification event"
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "logicalType": "timestamp-millis",
+      "doc": "Event timestamp in milliseconds since epoch"
+    },
+    {
+      "name": "version",
+      "type": "string",
+      "default": "1.0",
+      "doc": "Schema version"
+    },
+    {
+      "name": "data",
+      "type": {
+        "type": "record",
+        "name": "NotificationData",
+        "fields": [
+          {
+            "name": "recipientUserId",
+            "type": "string",
+            "doc": "ID of the user who should receive the notification"
+          },
+          {
+            "name": "actorUserId",
+            "type": "string",
+            "doc": "ID of the user who triggered the notification"
+          },
+          {
+            "name": "actorUsername",
+            "type": "string",
+            "doc": "Username of the user who triggered the notification"
+          },
+          {
+            "name": "actorDisplayName",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "Display name of the actor user"
+          },
+          {
+            "name": "relatedTweetId",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "ID of the tweet related to this notification, if any"
+          },
+          {
+            "name": "relatedTweetContent",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "Content of the related tweet, if any"
+          },
+          {
+            "name": "message",
+            "type": "string",
+            "doc": "Notification message text"
+          },
+          {
+            "name": "deepLinkUrl",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "Deep link URL for the notification"
+          },
+          {
+            "name": "priority",
+            "type": {
+              "type": "enum",
+              "name": "NotificationPriority",
+              "symbols": ["LOW", "NORMAL", "HIGH", "URGENT"]
+            },
+            "default": "NORMAL",
+            "doc": "Priority level for notification delivery"
+          },
+          {
+            "name": "channels",
+            "type": {
+              "type": "array",
+              "items": {
+                "type": "enum",
+                "name": "NotificationChannel",
+                "symbols": ["PUSH", "EMAIL", "SMS", "IN_APP"]
+              }
+            },
+            "default": ["PUSH", "IN_APP"],
+            "doc": "Channels through which to deliver the notification"
+          },
+          {
+            "name": "metadata",
+            "type": {
+              "type": "map",
+              "values": "string"
+            },
+            "default": {},
+            "doc": "Additional metadata for the notification"
+          }
+        ]
+      },
+      "doc": "Notification data payload"
+    }
+  ]
+}
