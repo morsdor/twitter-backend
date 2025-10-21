@@ -1,0 +1,112 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: twitter-microservices
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+    
+    rule_files:
+      - "alert_rules.yml"
+    
+    alerting:
+      alertmanagers:
+        - static_configs:
+            - targets:
+              - alertmanager:9093
+    
+    scrape_configs:
+      - job_name: 'prometheus'
+        static_configs:
+          - targets: ['localhost:9090']
+      
+      - job_name: 'user-service'
+        static_configs:
+          - targets: ['user-service:9090']
+        metrics_path: '/metrics'
+      
+      - job_name: 'tweet-service'
+        static_configs:
+          - targets: ['tweet-service:9090']
+        metrics_path: '/actuator/prometheus'
+      
+      - job_name: 'follow-service'
+        static_configs:
+          - targets: ['follow-service:9090']
+        metrics_path: '/metrics'
+      
+      - job_name: 'fanout-service'
+        static_configs:
+          - targets: ['fanout-service:9090']
+        metrics_path: '/metrics'
+      
+      - job_name: 'timeline-service'
+        static_configs:
+          - targets: ['timeline-service:9090']
+        metrics_path: '/metrics'
+      
+      - job_name: 'notification-service'
+        static_configs:
+          - targets: ['notification-service:9090']
+        metrics_path: '/metrics'
+      
+      - job_name: 'kafka'
+        static_configs:
+          - targets: ['kafka-service:9308']
+      
+      - job_name: 'postgres'
+        static_configs:
+          - targets: ['postgres-exporter:9187']
+      
+      - job_name: 'redis'
+        static_configs:
+          - targets: ['redis-exporter:9121']
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: twitter-microservices
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        app: prometheus
+    spec:
+      containers:
+      - name: prometheus
+        image: prom/prometheus:v2.45.0
+        ports:
+        - containerPort: 9090
+        volumeMounts:
+        - name: prometheus-config
+          mountPath: /etc/prometheus
+        - name: prometheus-storage
+          mountPath: /prometheus
+        command:
+        - '--config.file=/etc/prometheus/prometheus.yml'
+        - '--storage.tsdb.path=/prometheus'
+        - '--web.console.libraries=/etc/prometheus/console_libraries'
+        - '--web.console.templates=/etc/prometheus/consoles'
+        - '--storage.tsdb.retention.time=200h'
+        - '--web.enable-lifecycle'
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "200m"
+      volumes:
+      - name: prometheus-config
+        configMap:
+          name: prometheus-config
+      - name: prometheus-storage
+        emptyDir: {}

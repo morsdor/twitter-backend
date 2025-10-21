@@ -1,0 +1,186 @@
+# Global configuration
+global:
+  namespace: twitter-microservices
+  imageRegistry: docker.io
+  imagePullPolicy: IfNotPresent
+  storageClass: standard
+
+# Service configurations
+services:
+  userService:
+    enabled: true
+    image:
+      repository: twitter/user-service
+      tag: latest
+    replicas: 2
+    resources:
+      requests:
+        memory: "128Mi"
+        cpu: "100m"
+      limits:
+        memory: "256Mi"
+        cpu: "200m"
+    
+  tweetService:
+    enabled: true
+    image:
+      repository: twitter/tweet-service
+      tag: latest
+    replicas: 3
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "200m"
+      limits:
+        memory: "512Mi"
+        cpu: "400m"
+    
+  followService:
+    enabled: true
+    image:
+      repository: twitter/follow-service
+      tag: latest
+    replicas: 2
+    resources:
+      requests:
+        memory: "128Mi"
+        cpu: "100m"
+      limits:
+        memory: "256Mi"
+        cpu: "200m"
+    
+  fanoutService:
+    enabled: true
+    image:
+      repository: twitter/fanout-service
+      tag: latest
+    replicas: 3
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "200m"
+      limits:
+        memory: "512Mi"
+        cpu: "400m"
+    
+  timelineService:
+    enabled: true
+    image:
+      repository: twitter/timeline-service
+      tag: latest
+    replicas: 2
+    resources:
+      requests:
+        memory: "128Mi"
+        cpu: "100m"
+      limits:
+        memory: "256Mi"
+        cpu: "200m"
+    
+  notificationService:
+    enabled: true
+    image:
+      repository: twitter/notification-service
+      tag: latest
+    replicas: 2
+    resources:
+      requests:
+        memory: "128Mi"
+        cpu: "100m"
+      limits:
+        memory: "256Mi"
+        cpu: "200m"
+
+# Infrastructure configurations
+kafka:
+  enabled: true
+  replicas: 1
+  persistence:
+    size: 10Gi
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+databases:
+  postgres:
+    enabled: true
+    persistence:
+      size: 10Gi
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "250m"
+      limits:
+        memory: "512Mi"
+        cpu: "500m"
+  
+  redis:
+    enabled: true
+    persistence:
+      size: 5Gi
+    resources:
+      requests:
+        memory: "128Mi"
+        cpu: "100m"
+      limits:
+        memory: "256Mi"
+        cpu: "200m"
+  
+  cassandra:
+    enabled: true
+    persistence:
+      size: 20Gi
+    resources:
+      requests:
+        memory: "512Mi"
+        cpu: "250m"
+      limits:
+        memory: "1Gi"
+        cpu: "500m"
+
+monitoring:
+  prometheus:
+    enabled: true
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "100m"
+      limits:
+        memory: "512Mi"
+        cpu: "200m"
+  
+  grafana:
+    enabled: true
+    resources:
+      requests:
+        memory: "128Mi"
+        cpu: "100m"
+      limits:
+        memory: "256Mi"
+        cpu: "200m"
+
+# Security configurations
+security:
+  networkPolicies:
+    enabled: true
+  podSecurityPolicies:
+    enabled: true
+  rbac:
+    enabled: true
+
+# Ingress configuration
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+  hosts:
+    - host: twitter-api.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
